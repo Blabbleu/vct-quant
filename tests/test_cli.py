@@ -3,12 +3,112 @@ import sys
 
 import pandas as pd
 import pytest
+import requests
 
 from vct_quant import cli
 from vct_quant import config
 from vct_quant.etl import normalize
 from vct_quant.features import build
 from vct_quant import recent_details
+
+
+def _detail_http_error(status):
+    response = requests.Response()
+    response.status_code = status
+    return requests.HTTPError(response=response)
+
+
+@pytest.fixture
+def offline_update(monkeypatch, tmp_path):
+    from vct_quant.ingest import vlrgg
+
+    calls = []
+    snapshot = {"data": {"segments": [{"match_id": 123}]}}
+    monkeypatch.setattr(sys, "argv", ["vct", "update"])
+    monkeypatch.setattr(vlrgg, "fetch_events", lambda page: {"data": {"segments": []}})
+    monkeypatch.setattr(vlrgg, "fetch_upcoming_matches", lambda: snapshot)
+    monkeypatch.setattr(normalize, "load_vlrgg_match_results", lambda: calls.append("results"))
+    monkeypatch.setattr(normalize, "load_vlrgg_match_details", lambda: calls.append("load details"))
+    monkeypatch.setattr(recent_details, "refresh_recent_details", lambda: calls.append("recent") or {
+        "fetched": 0, "failed": 0, "targets": 0,
+    })
+    def materialize(data):
+        assert data is snapshot
+        calls.append("materialize")
+        return pd.DataFrame(), tmp_path / "upcoming.parquet"
+    monkeypatch.setattr(cli, "_materialize_upcoming", materialize)
+    return calls
+
+
+def test_update_missing_detail_continues_and_retries(monkeypatch, offline_update, capsys):
+    from vct_quant.ingest import vlrgg
+
+    calls = offline_update
+    monkeypatch.setattr(normalize, "unresolved_team_detail_targets", lambda: [791717, 42])
+    def fetch(match_id):
+        calls.append(match_id)
+        if match_id == 791717:
+            raise _detail_http_error(404)
+    monkeypatch.setattr(vlrgg, "fetch_match_details", fetch)
+    for _ in range(2):
+        cli.main()
+        output = capsys.readouterr().out
+        assert "WARNING" in output and "791717" in output and "unavailable" in output
+        assert "Fetched 1 match details for unresolved Tier-1 teams" in output
+        assert "1 unavailable" in output
+    assert calls == ["results", 791717, 42, "load details", "recent", "materialize"] * 2
+
+
+@pytest.mark.parametrize("targets", [[791717, 42], []])
+def test_update_all_missing_or_no_targets(monkeypatch, offline_update, capsys, targets):
+    from vct_quant.ingest import vlrgg
+
+    calls = offline_update
+    monkeypatch.setattr(normalize, "unresolved_team_detail_targets", lambda: targets)
+    def fetch(match_id):
+        calls.append(match_id)
+        raise _detail_http_error(404)
+    monkeypatch.setattr(vlrgg, "fetch_match_details", fetch)
+    cli.main()
+    assert calls == ["results", *targets, "recent", "materialize"]
+    output = capsys.readouterr().out
+    if targets:
+        assert "Fetched 0 match details for unresolved Tier-1 teams" in output
+        assert "2 unavailable" in output
+    else:
+        assert "match details for unresolved" not in output
+
+
+@pytest.mark.parametrize("error", [
+    _detail_http_error(500), requests.HTTPError("no response"),
+    requests.ConnectionError("offline"), requests.Timeout("timeout"),
+    ValueError("invalid payload"), RuntimeError("unexpected"),
+])
+def test_update_other_detail_errors_propagate(monkeypatch, offline_update, error):
+    from vct_quant.ingest import vlrgg
+
+    monkeypatch.setattr(normalize, "unresolved_team_detail_targets", lambda: [791717, 42])
+    def fetch(match_id):
+        offline_update.append(match_id)
+        raise error
+    monkeypatch.setattr(vlrgg, "fetch_match_details", fetch)
+    with pytest.raises(type(error)) as caught:
+        cli.main()
+    assert caught.value is error
+    assert offline_update == ["results", 791717]
+
+
+def test_update_detail_loader_error_propagates(monkeypatch, offline_update):
+    from vct_quant.ingest import vlrgg
+
+    monkeypatch.setattr(normalize, "unresolved_team_detail_targets", lambda: [42])
+    monkeypatch.setattr(vlrgg, "fetch_match_details", lambda match_id: None)
+    def fail():
+        raise ValueError("loader failure")
+    monkeypatch.setattr(normalize, "load_vlrgg_match_details", fail)
+    with pytest.raises(ValueError, match="loader failure"):
+        cli.main()
+    assert offline_update == ["results"]
 
 
 def test_load_vlrgg_dispatches_to_loader(monkeypatch, capsys):

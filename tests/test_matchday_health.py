@@ -10,6 +10,33 @@ from pathlib import Path
 import pytest
 
 
+def test_matchday_success_reaches_grading_in_scratch_checkout(tmp_path):
+    root = tmp_path / "checkout"
+    (root / "scripts").mkdir(parents=True)
+    (root / ".venv" / "bin").mkdir(parents=True)
+    shutil.copyfile(Path("scripts/matchday.sh"), root / "scripts" / "matchday.sh")
+    (root / ".venv" / "bin" / "activate").write_text("")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    calls = tmp_path / "calls"
+    for name, body in {
+        "curl": "#!/bin/sh\nprintf '{}\\n'\n",
+        "vct": "#!/bin/sh\nprintf 'vct %s\\n' \"$*\" >> \"$CALLS\"\n",
+        "python": "#!/bin/sh\nprintf 'python %s\\n' \"$*\" >> \"$CALLS\"\n",
+    }.items():
+        path = bin_dir / name
+        path.write_text(body)
+        path.chmod(0o755)
+    env = os.environ | {"PATH": f"{bin_dir}:{os.environ['PATH']}", "CALLS": str(calls),
+                        "VCT_MATCHDAY_UNTIL": "2099-12-31"}
+    result = subprocess.run(["/bin/bash", str(root / "scripts" / "matchday.sh")],
+                            cwd=tmp_path, env=env, timeout=5, check=False)
+    assert result.returncode == 0
+    commands = calls.read_text().splitlines()
+    assert commands.count("vct update") == 1
+    assert commands.index("vct update") < commands.index("python scripts/grade_predictions.py")
+
+
 @pytest.mark.parametrize("failed_endpoint", ["events", "upcoming"])
 def test_matchday_skips_update_when_source_endpoint_is_down(tmp_path, failed_endpoint):
     root = tmp_path / "checkout"

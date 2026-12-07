@@ -125,6 +125,8 @@ def main() -> None:
         db.init_db()
         print(f"Initialized {db.DB_PATH}")
     elif args.cmd == "update":
+        from requests import HTTPError
+
         from .etl import normalize
         from .etl.events import competition_tier, untiered_vct_titles
         from .ingest import vlrgg
@@ -152,10 +154,22 @@ def main() -> None:
         # fetch one detail payload per such name and resolve its ID now.
         targets = normalize.unresolved_team_detail_targets()
         if targets:
+            fetched = 0
+            unavailable = 0
             for match_id in targets:
-                vlrgg.fetch_match_details(match_id)
-            print(f"Fetched {len(targets)} match details for unresolved Tier-1 teams")
-            print(normalize.load_vlrgg_match_details())
+                try:
+                    vlrgg.fetch_match_details(match_id)
+                except HTTPError as exc:
+                    if exc.response is None or exc.response.status_code != 404:
+                        raise
+                    unavailable += 1
+                    print(f"WARNING: match {match_id} detail unavailable (HTTP 404)")
+                else:
+                    fetched += 1
+            print(f"Fetched {fetched} match details for unresolved Tier-1 teams "
+                  f"({unavailable} unavailable)")
+            if fetched:
+                print(normalize.load_vlrgg_match_details())
 
         recent = recent_details.refresh_recent_details()
         print(
