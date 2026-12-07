@@ -6,6 +6,7 @@ ingestion stays replayable when the unofficial API changes shape.
 from __future__ import annotations
 
 import json
+import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -64,6 +65,20 @@ def _positive_unique_ids(rows: list[dict], field: str) -> bool:
     return len(ids) == len(set(ids))
 
 
+def upcoming_match_page(page: object) -> tuple[int, str] | None:
+    """Parse a trusted upcoming match page without altering the feed."""
+    if not isinstance(page, str):
+        return None
+    match = re.fullmatch(
+        r"(?:https://(?:www\.)?vlr\.gg(?::443)?/)?([0-9]+)(?:/([a-zA-Z0-9-]+))?",
+        page, re.IGNORECASE | re.ASCII,
+    )
+    if not match or int(match.group(1)) <= 0:
+        return None
+    path = match.group(1) + ("/" + match.group(2) if match.group(2) else "")
+    return int(match.group(1)), path
+
+
 def valid_feed_rows(rows: list[dict], name: str) -> bool:
     """Check fields consumed by the event replay and upcoming normalizer.
 
@@ -88,18 +103,15 @@ def valid_feed_rows(rows: list[dict], name: str) -> bool:
                     "team1", "team2", "time_until_match"}
         match_ids = []
         for row in rows:
-            if not required <= row.keys() or not all(
+            if not isinstance(row, dict) or not required <= row.keys() or not all(
                 isinstance(row[field], str)
                 for field in ("match_event", "unix_timestamp", "match_series", "team1", "team2")
             ):
                 return False
-            page = row["match_page"]
-            if not isinstance(page, str):
+            page = upcoming_match_page(row["match_page"])
+            if page is None:
                 return False
-            prefix = page.split("/", 1)[0]
-            if not prefix.isascii() or not prefix.isdecimal() or int(prefix) <= 0:
-                return False
-            match_ids.append(int(prefix))
+            match_ids.append(page[0])
         # Duplicate IDs (including changed slugs) would log two forecasts for
         # one fixture, and malformed IDs otherwise disappear during normalization.
         return len(match_ids) == len(set(match_ids))

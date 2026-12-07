@@ -28,7 +28,7 @@ import pandas as pd
 from ..config import RAW_KAGGLE_DIR, RAW_VLRGG_DIR
 from ..db import connect
 from ..ingest.kaggle import list_csvs
-from ..ingest.vlrgg import valid_feed_rows
+from ..ingest.vlrgg import upcoming_match_page, valid_feed_rows
 from .entity_resolution import normalize_name, vlr_id_from_url
 from .events import competition_tier, series_best_of
 
@@ -590,6 +590,9 @@ def official_upcoming(
     if not rows:
         return pd.DataFrame(columns=columns)
 
+    if not isinstance(rows, list) or not valid_feed_rows(rows, "match_upcoming"):
+        raise ValueError("invalid match_upcoming feed")
+
     d = pd.DataFrame(rows)
     scheduled = pd.to_datetime(d["unix_timestamp"], utc=True, errors="coerce")
     tier = pd.Series([
@@ -620,7 +623,7 @@ def official_upcoming(
         if owned:
             con.close()
 
-    page = d["match_page"].astype(str)
+    page = d["match_page"].map(upcoming_match_page)
     team_a_id = _int(d["team1"].map(
         lambda name: team_ids.get(normalize_name(name))
     ))
@@ -628,7 +631,7 @@ def official_upcoming(
         lambda name: team_ids.get(normalize_name(name))
     ))
     out = pd.DataFrame({
-        "match_id": _int(page.map(vlr_id_from_url)),
+        "match_id": _int(page.map(lambda value: value[0])),
         "scheduled_at": scheduled.loc[d.index],
         "tier": tier.loc[d.index],
         "event_id": _int(d["match_event"].map(
@@ -653,7 +656,7 @@ def official_upcoming(
             for team_id, name in zip(team_b_id, d["team2"])
         ],
         "team_b_name": d["team2"].astype(str),
-        "vlr_url": "https://www.vlr.gg/" + page.str.lstrip("/"),
+        "vlr_url": "https://www.vlr.gg/" + page.map(lambda value: value[1]),
         "time_until_match": d["time_until_match"].astype(str),
     })
     return out.dropna(subset=["match_id", "scheduled_at"]).reset_index(drop=True)

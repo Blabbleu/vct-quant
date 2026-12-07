@@ -2,6 +2,8 @@ import duckdb
 import numpy as np
 import pandas as pd
 import pytest
+import copy
+import json
 
 from vct_quant.etl import events
 from vct_quant.etl.normalize import official_match_details, official_upcoming
@@ -13,6 +15,62 @@ from vct_quant.features.build import (
 )
 from vct_quant.features.ratings import expected_score
 from vct_quant.models import shadow
+from vct_quant.ingest import vlrgg
+
+
+@pytest.mark.parametrize("title", ["VCT 2027: Pacific Kickoff - SEA Qualifier Playoffs", "VCT 2027: Pacific Kickoff - Japan Qualifier"])
+@pytest.mark.parametrize("year", [None, 2026, 2027])
+def test_regional_qualifiers_use_explicit_title_season(title, year):
+    assert events.competition_tier(title, year) == 2
+
+
+def test_regional_qualifier_scope():
+    assert events.OPEN_ERA_TITLE_SEASON is False
+    assert events.competition_tier("VCT 2026: Pacific Kickoff - Japan Qualifier", 2026) == 1
+    assert events.competition_tier("VCT 2028: Pacific Kickoff - Japan Qualifier", 2026) == 2
+    assert events.competition_tier("VCT 2027: Pacific Kickoff", 2026) == 1
+    assert events.competition_tier("VCT 2027: Pacific Qualifier", 2026) == 1
+    assert events.competition_tier("VCT 2027: Pacific LCQ", 2026) == 1
+    assert events.competition_tier("Game Changers 2027: Pacific Kickoff - Japan Qualifier", 2026) == 3
+
+
+def test_fetch_normalizes_both_page_forms_without_mutation(monkeypatch, tmp_path):
+    con = duckdb.connect()
+    con.execute("CREATE TABLE team (team_id BIGINT, name TEXT)")
+    con.execute("CREATE TABLE match_team (team_id BIGINT, team_name TEXT)")
+    con.execute("CREATE TABLE event (event_id BIGINT, name TEXT, tier SMALLINT)")
+    titles = ["VCT 2027: Pacific Kickoff - SEA Qualifier Playoffs",
+              "VCT 2027: Pacific Kickoff - Japan Qualifier", "VCT 2027: Pacific Kickoff",
+              "Game Changers 2027: Pacific"]
+    rows = [{"match_event": title, "unix_timestamp": "2026-12-20 09:00:00",
+             "match_page": f"{100 + index}/fixture", "match_series": "Group Stage",
+             "team1": "A", "team2": "B", "time_until_match": "1h"}
+            for index, title in enumerate(titles)]
+    frames = []
+    monkeypatch.setattr(vlrgg, "RAW_VLRGG_DIR", tmp_path)
+    for absolute in (False, True):
+        payload = {"status": "success", "data": {"status": 200, "segments": copy.deepcopy(rows)}}
+        if absolute:
+            for row in payload["data"]["segments"]:
+                row["match_page"] = "https://vlr.gg/" + row["match_page"]
+        original = copy.deepcopy(payload)
+        monkeypatch.setattr(vlrgg, "_get", lambda *args, **kwargs: payload)
+        fetched = vlrgg.fetch_upcoming_matches()
+        frames.append(official_upcoming(fetched, con))
+        assert payload == fetched == original
+        assert json.loads(sorted(tmp_path.glob("*.json"))[-1].read_text()) == original
+    pd.testing.assert_frame_equal(*frames)
+    assert frames[0].match_id.tolist() == [102, 103]
+    assert frames[0].tier.tolist() == [1, 3]
+    assert frames[0].vlr_url.tolist() == ["https://www.vlr.gg/102/fixture", "https://www.vlr.gg/103/fixture"]
+
+
+def test_normalizer_rejects_invalid_row_before_tier_filter():
+    payload = {"data": {"segments": [{"match_event": "Unrelated tournament",
+        "unix_timestamp": "2026-12-20", "match_page": "https://evil.com/44",
+        "match_series": "Final", "team1": "A", "team2": "B", "time_until_match": "1h"}]}}
+    with pytest.raises(ValueError, match="invalid match_upcoming feed"):
+        official_upcoming(payload)
 
 
 def test_official_upcoming_filters_and_resolves_ids():

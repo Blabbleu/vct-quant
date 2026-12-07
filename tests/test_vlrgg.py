@@ -1,9 +1,55 @@
 import json
+import copy
 
 import pytest
 
 from vct_quant.ingest import vlrgg
 from vct_quant.etl import normalize
+
+
+@pytest.mark.parametrize("page", ["https://vlr.gg/44/fixture", "HTTPS://WWW.VLR.GG:443/44/fixture", "44"])
+def test_upcoming_trusted_pages(page):
+    assert vlrgg.upcoming_match_page(page) == (44, "44/fixture" if "/fixture" in page else "44")
+
+
+def test_upcoming_fetch_accepts_trusted_absolute_page(monkeypatch):
+    row = {"match_event": "VCT 2027: Pacific Kickoff", "unix_timestamp": "2026-12-20",
+           "match_page": "https://vlr.gg/44/fixture", "match_series": "Final",
+           "team1": "A", "team2": "B", "time_until_match": "1h"}
+    payload = {"status": "success", "data": {"status": 200, "segments": [row]}}
+    monkeypatch.setattr(vlrgg, "_get", lambda *args, **kwargs: payload)
+    assert vlrgg.fetch_upcoming_matches(save=False) == payload
+
+
+@pytest.mark.parametrize("page", ["//vlr.gg/44", "http://vlr.gg/44", "https://vlr.gg.evil/44",
+    "https://evilvlr.gg/44", "https://vlr.gg@evil.com/44", "https://user@vlr.gg/44",
+    "https://vlr.gg:444/44", "https://vlr.gg:/44", "https://vlr.gg:abc/44",
+    "44/a/b", "/44/a", "44/", "44/a?x=1", "44/a#x", "44/a b", "44/a\n",
+    "0/a", "-1/a", "４４/a", "44/a%20b"])
+def test_upcoming_unsafe_page_archived_unchanged(monkeypatch, tmp_path, page):
+    row = {"match_event": "VCT 2027: Pacific Kickoff", "unix_timestamp": "2026-12-20",
+           "match_page": page, "match_series": "Final", "team1": "A", "team2": "B", "time_until_match": "1h"}
+    payload = {"status": "success", "data": {"status": 200, "segments": [row]}}
+    original = copy.deepcopy(payload)
+    monkeypatch.setattr(vlrgg, "_get", lambda *args, **kwargs: payload)
+    monkeypatch.setattr(vlrgg, "RAW_VLRGG_DIR", tmp_path)
+    with pytest.raises(ValueError, match="invalid match_upcoming feed"):
+        vlrgg.fetch_upcoming_matches()
+    assert payload == original
+    assert json.loads(next(tmp_path.glob("*.json")).read_text()) == original
+
+
+def test_upcoming_mixed_form_duplicate_archived(monkeypatch, tmp_path):
+    row = {"match_event": "VCT 2027: Pacific Kickoff", "unix_timestamp": "2026-12-20",
+           "match_page": "044/first", "match_series": "Final", "team1": "A", "team2": "B", "time_until_match": "1h"}
+    payload = {"status": "success", "data": {"status": 200, "segments": [row, {**row, "match_page": "https://vlr.gg/44/other"}]}}
+    original = copy.deepcopy(payload)
+    monkeypatch.setattr(vlrgg, "_get", lambda *args, **kwargs: payload)
+    monkeypatch.setattr(vlrgg, "RAW_VLRGG_DIR", tmp_path)
+    with pytest.raises(ValueError, match="invalid match_upcoming feed"):
+        vlrgg.fetch_upcoming_matches()
+    assert payload == original
+    assert json.loads(next(tmp_path.glob("*.json")).read_text()) == original
 
 
 def test_save_raw_preserves_same_second_retries_and_detail_replay(tmp_path, monkeypatch):
