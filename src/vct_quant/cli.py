@@ -44,10 +44,15 @@ def _log_predictions(fixtures, path) -> None:
     known = fixtures[fixtures.team_a_name.ne("TBD") & fixtures.team_b_name.ne("TBD")]
     if known.empty:
         return
+    from .gc_exact_score_shadow import add_shadow
+
+    previous = pd.read_parquet(path) if path.exists() else None
+    predicted_at = pd.Timestamp.now(tz="UTC")
     rows = known.drop(columns=["score_probabilities", "time_until_match"], errors="ignore")
-    rows.insert(0, "predicted_at", pd.Timestamp.now(tz="UTC"))
-    if path.exists():
-        rows = pd.concat([pd.read_parquet(path), rows], ignore_index=True)
+    rows = add_shadow(rows, fixtures, previous, predicted_at)
+    rows.insert(0, "predicted_at", predicted_at)
+    if previous is not None:
+        rows = pd.concat([previous, rows], ignore_index=True)
     rows.to_parquet(path, index=False)
 
 
