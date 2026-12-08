@@ -4,6 +4,7 @@
  * Type-only imports keep this file runnable under `node --test` (see test/matchesData.test.mjs).
  */
 import type { ChampionsPlayoffMatch, ChampionsPlayoffSlot, ChampionsPlayoffs, Fixture, ResultRow } from "./types";
+import { scheduledTimeFromDiff } from "./scheduledTime.ts";
 
 export interface FixtureSelection { event: string; fixtures: Fixture[] }
 
@@ -77,7 +78,8 @@ export function stageLabel(f: Pick<Fixture, "series" | "best_of">): string {
 
 /** "2D 14H 03M" for 1+ days, "14H 03M 22S" under a day, "03M 22S" under an hour, "LIVE" once started. */
 export function formatCountdown(ms: number): string {
-  if (!Number.isFinite(ms) || ms <= 0) return "LIVE";
+  const time = scheduledTimeFromDiff(ms);
+  if (time.state !== "future") return time.state === "passed" ? "START TIME PASSED" : "START TIME UNKNOWN";
   const total = Math.floor(ms / 1000);
   const d = Math.floor(total / 86400);
   const h = Math.floor((total % 86400) / 3600);

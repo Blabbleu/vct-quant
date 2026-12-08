@@ -14,7 +14,10 @@ import { Chip, CountdownChip } from "../components/arena/Chip";
 import Panel from "../components/arena/Panel";
 import SectionHead from "../components/arena/SectionHead";
 import StatCell from "../components/arena/StatCell";
-import Banner, { type BannerKind } from "../components/arena/Banner";
+import Banner from "../components/arena/Banner";
+import ScheduledTimeBanner from "../components/arena/ScheduledTimeBanner";
+import { scheduledTime } from "../lib/scheduledTime";
+import { useNow } from "../lib/useNow";
 import { Failure, Loading } from "../components/ui";
 import { PageFade } from "../lib/motion";
 import { favouriteSide, movementChartCaption, sideView } from "../lib/matchView";
@@ -27,6 +30,7 @@ export default function MatchCenter() {
   const id = Number(useParams().id);
   const snap = useSnapshot();
   const move = useMovement(id);
+  const now = useNow(30_000);
   if (!Number.isSafeInteger(id) || id <= 0) return <Failure error="Not a match ID." />;
   if (snap.loading || move.loading) return <Loading what="match" />;
   if (snap.error || move.error) return <Failure error={(snap.error || move.error) as string} />;
@@ -41,7 +45,7 @@ export default function MatchCenter() {
   const keyA = m?.team_a_key, keyB = m?.team_b_key;
   const idA = keyA && /^[1-9]\d*$/.test(keyA) && Number.isSafeInteger(Number(keyA)) ? keyA : null;
   const idB = keyB && /^[1-9]\d*$/.test(keyB) && Number.isSafeInteger(Number(keyB)) ? keyB : null;
-  const start = f?.start ?? m!.scheduled_at;
+  const start = f?.start ?? m?.scheduled_at;
 
   const last = m?.points.at(-1);
   const p = f?.p_a ?? last?.elo ?? 0.5;
@@ -53,10 +57,7 @@ export default function MatchCenter() {
   const result = m?.result ?? null;
   const verified = result?.status === "verified";
   const finished = result != null;
-  const startPassed = new Date(start).getTime() <= Date.now();
-
-  const bannerKind: BannerKind = finished ? "complete" : startPassed ? "live" : "upcoming";
-  const bannerText = finished ? "MATCH COMPLETE" : startPassed ? "LIVE" : `KICK-OFF ${when(start)}`;
+  const time = scheduledTime(start, now);
 
   const favourite = favouriteSide(p);
   const fav = sideView(p, market, favourite);   // model, market and gap, all on the favourite's side
@@ -83,7 +84,7 @@ export default function MatchCenter() {
         </p>
         {!finished && (
           <p className="lede page-head-countdown">
-            {when(start)} ({relative(start)}) <CountdownChip iso={start} />
+            {time.state !== "unknown" && start && <>{when(start)} ({relative(start, now)}) </>}<CountdownChip iso={start} />
           </p>
         )}
       </header>
@@ -91,7 +92,7 @@ export default function MatchCenter() {
       <div className="arena-grid">
         <div className="arena-grid-main">
           <div className="match-hero-wrap">
-          <Banner kind={bannerKind} text={bannerText} />
+          {finished ? <Banner kind="complete" text="MATCH COMPLETE" /> : <ScheduledTimeBanner iso={start} now={now} />}
 
           <Panel cut="l" frame="line" brackets className="match-hero">
             <div className="pad match-hero-in">
@@ -131,7 +132,7 @@ export default function MatchCenter() {
                   {lowDataTeams.map(t => (
                     <p className="muted small" key={t.name}>{t.name} has {t.n} rated matches this season, so this rating moves fast.</p>
                   ))}
-                  {!startPassed ? <p className="muted small">{COPY.modelBasis}</p> : (
+                  {time.state !== "passed" ? <p className="muted small">{COPY.modelBasis}</p> : (
                     <p className="muted small">PRE-MATCH: last model read before kick-off. {COPY.modelBasis}</p>
                   )}
                 </>

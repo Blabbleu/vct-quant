@@ -8,6 +8,7 @@ import { m, useInitial, EASE_OUT, D_BASE } from "../../lib/motion";
 import type { Fixture } from "../../lib/types";
 import { stageSpan } from "../../lib/format";
 import { fixtureTierCopy } from "../../lib/homeCopy";
+import { scheduledTime } from "../../lib/scheduledTime";
 
 const tagOf = (f: Fixture, side: "a" | "b") => ((side === "a" ? f.tag_a ?? f.team_a : f.tag_b ?? f.team_b)).toUpperCase();
 
@@ -21,8 +22,7 @@ export default function EventHero({ ctx, fixtures, timeline, timelineLoading }: 
   const now = useNow(1000);
   const init = useInitial("hidden");
   const f = ctx.next;
-  const ms = new Date(f.start).getTime() - now;
-  const live = ms <= 0;
+  const time = scheduledTime(f.start, now);
   const stageText = ctx.stages.length === 1 ? ctx.stages[0] : ctx.stages.length > 1 ? `${ctx.stages.length} stages` : "";
   return (
     <Panel cut="l" frame="line" brackets className="event-hero">
@@ -38,10 +38,10 @@ export default function EventHero({ ctx, fixtures, timeline, timelineLoading }: 
           </div>
         </div>
 
-        <div className="event-hero-clock">
-          <div className="event-hero-clock-label">{live ? "Started" : "Next kick-off in"}</div>
-          <div className={`event-hero-count num${live ? " event-hero-count-live" : ""}`} aria-live="off">
-            {live ? <><span className="live-dot" aria-hidden="true" />LIVE</> : formatCountdown(ms)}
+        <div className={`event-hero-clock${time.state !== "future" ? " event-hero-clock-neutral" : ""}`}>
+          <div className="event-hero-clock-label">{time.state === "future" ? "Next kick-off in" : "Live status not verified"}</div>
+          <div className={`event-hero-count num${time.state !== "future" ? " event-hero-count-neutral" : ""}`} aria-live="off">
+            {time.state === "future" ? formatCountdown(time.diffMs) : time.state === "passed" ? "START TIME PASSED" : "START TIME UNKNOWN"}
           </div>
           <Link to={`/match/${f.match_id}`} className="event-hero-next num">
             {tagOf(f, "a")} <span className="vs">vs</span> {tagOf(f, "b")} &middot; {stageShort(f.series)}

@@ -42,14 +42,14 @@ test("stage names are split and shortened so the card header never truncates the
   assert.equal(stageLabel({ series: "Playoffs: Grand Final", best_of: null }), "Grand Final");
 });
 
-test("countdown formats days, hours and minutes, and reads LIVE at or after kick-off", () => {
+test("countdown formats days, hours and minutes, and reports passed or unknown times", () => {
   const H = 3_600_000;
   assert.equal(formatCountdown(2 * 24 * H + 14 * H + 3 * 60_000 + 59_000), "2D 14H 03M");
   assert.equal(formatCountdown(5 * H + 7 * 60_000 + 9_000), "05H 07M 09S");
   assert.equal(formatCountdown(61_000), "01M 01S");
-  assert.equal(formatCountdown(0), "LIVE");
-  assert.equal(formatCountdown(-5), "LIVE");
-  assert.equal(formatCountdown(NaN), "LIVE");
+  assert.equal(formatCountdown(0), "START TIME PASSED");
+  assert.equal(formatCountdown(-5), "START TIME PASSED");
+  assert.equal(formatCountdown(NaN), "START TIME UNKNOWN");
 });
 
 test("groupByDay keeps order and groups on the formatted day label", () => {

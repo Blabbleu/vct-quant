@@ -22,7 +22,8 @@
 }
 .event-hero-clock-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
 .event-hero-count { font-size: clamp(26px, 3.4vw, 40px); font-weight: 800; line-height: 1.05; letter-spacing: -.01em; white-space: nowrap; }
-.event-hero-count-live { color: var(--market); }
+.event-hero-clock-neutral { border-left-color: var(--line-strong); }
+.event-hero-count-neutral { font-size: clamp(18px, 2.5vw, 26px); white-space: normal; color: var(--text-2); }
 .event-hero-next { font-size: var(--fs-meta); color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
 .event-hero-next:hover { color: var(--model); text-decoration: none; }
 
