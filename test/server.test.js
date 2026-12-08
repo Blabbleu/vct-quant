@@ -343,7 +343,49 @@ async function checkSearchIndexQuery() {
   console.log("  search query matches names, accents, team labels and IDs with relevance-ranked bounded results");
 }
 
+async function loadResults(fetcher, base) {
+    const results = await fetcher(base + "/api/results");
+    assert.equal(results.status, 200);
+    const resultsBody = await results.json();
+    assert.ok(Array.isArray(resultsBody.rows));
+    assert.equal(resultsBody.verified + resultsBody.unverified, resultsBody.rows.length);
+    for (const row of resultsBody.rows) {
+      assert.ok(Date.parse(row.forecast_at) < Date.parse(row.scheduled_at), `${row.match_id} forecast after start`);
+      assert.ok(["verified", "unverified"].includes(row.result.status));
+      if (row.result.status !== "verified") assert.equal(row.log_loss, null);
+      else assert.ok(row.log_loss > 0 && ["a", "b"].includes(row.result.winner));
+    }
+    console.log(`  /api/results ${resultsBody.rows.length} finished logged fixtures ok`);
+
+    return resultsBody;
+}
+
+function selectMatchId(fixtures, rows) {
+  if (fixtures.length) return fixtures[0].match_id;
+  const eligible = rows.filter(row => row.match_id &&
+    Date.parse(row.forecast_at) < Date.parse(row.scheduled_at));
+  const selected = eligible.find(row => row.tier === 1 && row.result.status === "verified") || eligible[0];
+  assert.ok(selected, "Match Center needs an upcoming fixture or a pre-start logged result");
+  return selected.match_id;
+}
+
+async function checkMatchSelection() {
+  const historical = { match_id: 12, tier: 1, result: { status: "verified" },
+    forecast_at: "2026-01-01T00:00:00Z", scheduled_at: "2026-01-02T00:00:00Z" };
+  const other = { ...historical, match_id: 13, tier: 2 };
+  assert.equal(selectMatchId([{ match_id: 11 }], [historical]), 11);
+  assert.equal(selectMatchId([], [other, historical]), 12);
+  assert.equal(selectMatchId([], [other]), 13);
+  assert.throws(() => selectMatchId([], []), /upcoming fixture or a pre-start logged result/);
+  assert.throws(() => selectMatchId([], [{ ...historical, forecast_at: historical.scheduled_at }]),
+    /upcoming fixture or a pre-start logged result/);
+  await assert.rejects(loadResults(async () => { throw new Error("network failure"); }, ""), /network failure/);
+  await assert.rejects(loadResults(async () => ({ status: 500 }), ""), /500/);
+  console.log("  Match Center selection prefers upcoming, falls back to logged results, and propagates failures");
+}
+
 async function main() {
+  await checkMatchSelection();
   await checkSearchIndexQuery();
   await checkSnapshotSubprocessTimeout();
   await checkSnapshotCacheRace();
@@ -432,7 +474,8 @@ async function main() {
       }
     }
 
-    const matchId = snapshot.fixtures[0]?.match_id;
+    const resultsBody = await loadResults(fetch, base);
+    const matchId = selectMatchId(snapshot.fixtures, resultsBody.rows);
     assert.ok(matchId, "snapshot needs a fixture for the Match Center check");
     const match = await fetch(base + `/api/match/${matchId}`);
     assert.equal(match.status, 200);
@@ -571,19 +614,6 @@ async function main() {
     assert.equal(paperBody.n, paperBody.rows.length);
     assert.ok(paperBody.rows.every(r => r.return_per_unit == null || r.status === "settled"));
     console.log("  /api/paper-ledger frozen entries ok");
-
-    const results = await fetch(base + "/api/results");
-    assert.equal(results.status, 200);
-    const resultsBody = await results.json();
-    assert.ok(Array.isArray(resultsBody.rows));
-    assert.equal(resultsBody.verified + resultsBody.unverified, resultsBody.rows.length);
-    for (const row of resultsBody.rows) {
-      assert.ok(Date.parse(row.forecast_at) < Date.parse(row.scheduled_at), `${row.match_id} forecast after start`);
-      assert.ok(["verified", "unverified"].includes(row.result.status));
-      if (row.result.status !== "verified") assert.equal(row.log_loss, null);
-      else assert.ok(row.log_loss > 0 && ["a", "b"].includes(row.result.winner));
-    }
-    console.log(`  /api/results ${resultsBody.rows.length} finished logged fixtures ok`);
 
     // A team in a finished Tier-1 logged fixture sees the same call from its side.
     const tier1 = resultsBody.rows.find(r => r.tier === 1 && r.result.status === "verified" && r.team_a_id);
