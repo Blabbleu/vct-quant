@@ -10,6 +10,88 @@ from pathlib import Path
 import pytest
 
 
+@pytest.fixture
+def matchday_sandbox(tmp_path):
+    root = tmp_path / "checkout"
+    (root / "scripts").mkdir(parents=True)
+    (root / ".venv" / "bin").mkdir(parents=True)
+    shutil.copyfile(Path("scripts/matchday.sh"), root / "scripts" / "matchday.sh")
+    (root / ".venv" / "bin" / "activate").write_text("")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    calls = tmp_path / "calls"
+    for name, body in {
+        "curl": "printf 'curl %s\\n' \"$*\" >> \"$CALLS\"\nprintf '{}\\n'\n",
+        "vct": (
+            "printf 'vct %s\\n' \"$*\" >> \"$CALLS\"\n"
+            "if [ -f \"$UPDATE_MARKER\" ]; then exit \"$UPDATE_SECOND\"; fi\n"
+            ": > \"$UPDATE_MARKER\"\nexit \"$UPDATE_FIRST\"\n"
+        ),
+        "python": (
+            "printf 'python %s\\n' \"$*\" >> \"$CALLS\"\n"
+            "case \"$*\" in\n"
+            "  scripts/grade_predictions.py) exit \"$GRADE_STATUS\";;\n"
+            "  -m\\ vct_quant.agent_icons) exit \"$ICONS_STATUS\";;\n"
+            "  -m\\ vct_quant.player_photos) exit \"$PHOTOS_STATUS\";;\n"
+            "  -m\\ vct_quant.search_index) exit \"$SEARCH_STATUS\";;\n"
+            "esac\nexit 0\n"
+        ),
+        "sleep": "printf 'sleep %s\\n' \"$*\" >> \"$CALLS\"\n",
+    }.items():
+        path = bin_dir / name
+        path.write_text("#!/bin/sh\n" + body)
+        path.chmod(0o755)
+
+    def run(**statuses):
+        env = os.environ | {
+            "PATH": f"{bin_dir}:{os.environ['PATH']}", "CALLS": str(calls),
+            "UPDATE_MARKER": str(tmp_path / "updated"), "VCT_MATCHDAY_UNTIL": "2099-12-31",
+            "UPDATE_FIRST": "0", "UPDATE_SECOND": "0", "GRADE_STATUS": "0",
+            "ICONS_STATUS": "0", "PHOTOS_STATUS": "0", "SEARCH_STATUS": "0",
+        } | {key: str(value) for key, value in statuses.items()}
+        result = subprocess.run(["/bin/bash", str(root / "scripts" / "matchday.sh")],
+                                cwd=tmp_path, env=env, timeout=5, check=False)
+        return result, calls.read_text().splitlines(), (root / "data/interim/matchday.log").read_text().splitlines()
+
+    return run
+
+
+def test_matchday_grading_failure_stops_after_successful_update(matchday_sandbox):
+    result, calls, log = matchday_sandbox(GRADE_STATUS=7)
+    assert result.returncode != 0
+    assert "prediction grading failed; update succeeded" in log
+    assert calls.count("vct update") == 1
+    assert calls.count("python scripts/grade_predictions.py") == 1
+    assert not any(call.startswith("sleep ") or call.startswith("python -m ") for call in calls)
+
+
+def test_matchday_optional_refresh_failures_are_nonfatal(matchday_sandbox):
+    result, calls, log = matchday_sandbox(ICONS_STATUS=1, PHOTOS_STATUS=2, SEARCH_STATUS=3)
+    assert result.returncode == 0
+    assert calls[-4:] == ["python scripts/grade_predictions.py", "python -m vct_quant.agent_icons",
+                          "python -m vct_quant.player_photos", "python -m vct_quant.search_index"]
+    assert "agent icon refresh failed; keeping cached icons" in log
+    assert "player photo refresh failed; keeping cached photos" in log
+    assert "search index refresh failed; keeping cached index" in log
+
+
+def test_matchday_retries_failed_update_before_grading(matchday_sandbox):
+    result, calls, _ = matchday_sandbox(UPDATE_FIRST=1)
+    assert result.returncode == 0
+    assert [call for call in calls if call.startswith(("vct ", "sleep ")) or
+            call == "python scripts/grade_predictions.py"] == [
+                "vct update", "sleep 60", "vct update", "python scripts/grade_predictions.py"]
+
+
+def test_matchday_two_failed_updates_never_grade(matchday_sandbox):
+    result, calls, _ = matchday_sandbox(UPDATE_FIRST=1, UPDATE_SECOND=2)
+    assert result.returncode != 0
+    assert [call for call in calls if call.startswith(("vct ", "sleep "))] == [
+        "vct update", "sleep 60", "vct update"]
+    assert "python scripts/grade_predictions.py" not in calls
+    assert not any(call.startswith("python -m ") for call in calls)
+
+
 def test_matchday_success_reaches_grading_in_scratch_checkout(tmp_path):
     root = tmp_path / "checkout"
     (root / "scripts").mkdir(parents=True)

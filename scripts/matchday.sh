@@ -48,7 +48,10 @@ done
 
 for attempt in 1 2; do
   if vct update; then
-    python scripts/grade_predictions.py
+    if ! python scripts/grade_predictions.py; then
+      echo "prediction grading failed; update succeeded"
+      exit 1
+    fi
     python -m vct_quant.agent_icons || echo "agent icon refresh failed; keeping cached icons"
     python -m vct_quant.player_photos || echo "player photo refresh failed; keeping cached photos"
     python -m vct_quant.search_index || echo "search index refresh failed; keeping cached index"
