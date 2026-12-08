@@ -20,8 +20,15 @@ def matchday_sandbox(tmp_path):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     calls = tmp_path / "calls"
+    os.mkfifo(tmp_path / "ready")
     for name, body in {
-        "curl": "printf 'curl %s\\n' \"$*\" >> \"$CALLS\"\nprintf '{}\\n'\n",
+        "curl": (
+            "printf 'curl %s\\n' \"$*\" >> \"$CALLS\"\n"
+            "case \"$*\" in *'/v2/'*) "
+            "if [ \"${PREFLIGHT_HANDSHAKE:-0}\" = 1 ]; then "
+            "read token < \"${CALLS%/*}/ready\"; head -c 131072 /dev/zero; fi;; esac\n"
+            "printf '{}\\n'\n"
+        ),
         "vct": (
             "printf 'vct %s\\n' \"$*\" >> \"$CALLS\"\n"
             "if [ -f \"$UPDATE_MARKER\" ]; then exit \"$UPDATE_SECOND\"; fi\n"
@@ -30,6 +37,10 @@ def matchday_sandbox(tmp_path):
         "python": (
             "printf 'python %s\\n' \"$*\" >> \"$CALLS\"\n"
             "case \"$*\" in\n"
+            "  scripts/check_vlrgg_feed.py) "
+            "if [ \"${PREFLIGHT_HANDSHAKE:-0}\" = 1 ]; then "
+            "printf 'ready\\n' > \"${CALLS%/*}/ready\"; fi; "
+            "cat > /dev/null; exit $?;;\n"
             "  scripts/grade_predictions.py) exit \"$GRADE_STATUS\";;\n"
             "  -m\\ vct_quant.agent_icons) exit \"$ICONS_STATUS\";;\n"
             "  -m\\ vct_quant.player_photos) exit \"$PHOTOS_STATUS\";;\n"
@@ -48,6 +59,7 @@ def matchday_sandbox(tmp_path):
             "UPDATE_MARKER": str(tmp_path / "updated"), "VCT_MATCHDAY_UNTIL": "2099-12-31",
             "UPDATE_FIRST": "0", "UPDATE_SECOND": "0", "GRADE_STATUS": "0",
             "ICONS_STATUS": "0", "PHOTOS_STATUS": "0", "SEARCH_STATUS": "0",
+            "PREFLIGHT_HANDSHAKE": "0",
         } | {key: str(value) for key, value in statuses.items()}
         result = subprocess.run(["/bin/bash", str(root / "scripts" / "matchday.sh")],
                                 cwd=tmp_path, env=env, timeout=5, check=False)
@@ -58,11 +70,20 @@ def matchday_sandbox(tmp_path):
 
 def test_matchday_grading_failure_stops_after_successful_update(matchday_sandbox):
     result, calls, log = matchday_sandbox(GRADE_STATUS=7)
-    assert result.returncode != 0
+    assert result.returncode == 1
     assert "prediction grading failed; update succeeded" in log
     assert calls.count("vct update") == 1
     assert calls.count("python scripts/grade_predictions.py") == 1
     assert not any(call.startswith("sleep ") or call.startswith("python -m ") for call in calls)
+
+
+def test_matchday_preflight_consumes_input_after_checker_starts(matchday_sandbox):
+    result, calls, log = matchday_sandbox(PREFLIGHT_HANDSHAKE=1, GRADE_STATUS=7)
+    assert result.returncode == 1
+    assert calls.count("python scripts/check_vlrgg_feed.py") == 2
+    assert calls.count("vct update") == 1
+    assert calls.count("python scripts/grade_predictions.py") == 1
+    assert "prediction grading failed; update succeeded" in log
 
 
 def test_matchday_optional_refresh_failures_are_nonfatal(matchday_sandbox):
@@ -104,7 +125,8 @@ def test_matchday_success_reaches_grading_in_scratch_checkout(tmp_path):
     for name, body in {
         "curl": "#!/bin/sh\nprintf '{}\\n'\n",
         "vct": "#!/bin/sh\nprintf 'vct %s\\n' \"$*\" >> \"$CALLS\"\n",
-        "python": "#!/bin/sh\nprintf 'python %s\\n' \"$*\" >> \"$CALLS\"\n",
+        "python": ("#!/bin/sh\nprintf 'python %s\\n' \"$*\" >> \"$CALLS\"\n"
+                   "if [ \"$*\" = scripts/check_vlrgg_feed.py ]; then cat > /dev/null; fi\n"),
     }.items():
         path = bin_dir / name
         path.write_text(body)
