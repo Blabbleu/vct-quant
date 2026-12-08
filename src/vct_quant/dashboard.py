@@ -86,6 +86,10 @@ LEDGER = [
      "verdict": "not proven"},
     {"name": "Stack plus as-of lineup form", "holdout": "2025+26", "score": "t=+2.31/-0.64",
      "verdict": "rejected"},
+    {"name": "Elo plus economy profile", "holdout": "2025+26", "score": "t=+1.22/+0.50",
+     "verdict": "not proven"},
+    {"name": "Elo plus map veto edge", "holdout": "2025+26", "score": "t=+1.18/+0.34",
+     "verdict": "not proven"},
 ]
 
 
