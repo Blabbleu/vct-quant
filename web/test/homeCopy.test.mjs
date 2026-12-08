@@ -5,10 +5,10 @@ import { fixtureTierCopy, homeEmptyLine, homeHeadlineCopy } from '../src/lib/hom
 
 const fixture = (tier, start = '2026-10-12T12:00:00Z') => ({ tier, start });
 
-test('home headline and lede describe the off-season when there are no fixtures', () => {
+test('home headline and lede describe the empty cached slate', () => {
   const copy = homeHeadlineCopy([]);
-  assert.equal(copy.headline, 'The desk is between scheduled Tier 1 matches');
-  assert.equal(copy.lede, 'Forecasts resume when Tier 1 fixtures are published.');
+  assert.equal(copy.headline, 'No cached fixtures');
+  assert.equal(copy.lede, 'No upcoming fixtures are available in the current cached slate.');
   assert.doesNotMatch(`${copy.headline} ${copy.lede}`, /next VCT match|upcoming Tier 1 match|2027|winner/i);
 });
 
@@ -43,8 +43,8 @@ test('home names only the tiers in the slate and headlines the earliest fixture 
   assert.match(homeHeadlineCopy([fixture(1), fixture(2), fixture(3)]).lede, /Tier 1, Tier 2 and Game Changers/);
 });
 
-test('home empty state explains when Tier 1 forecasts resume', () => {
-  assert.equal(homeEmptyLine(0), 'No Tier 1 match is scheduled yet. Forecasts resume when the next Tier 1 fixtures are published.');
+test('home empty state describes the cached slate', () => {
+  assert.equal(homeEmptyLine(0), 'No upcoming fixtures are available in the current cached slate.');
 });
 
 test('empty fixture tier copy does not invent Tier 1', () => {

@@ -9,6 +9,7 @@ import PipBar from "../arena/PipBar";
 import { Chip } from "../arena/Chip";
 import { CountUp, Reveal } from "../../lib/motion";
 import { biggestMisses, isPlayoffBracketComplete, nextPlayoffSeries, pickHit, pickSide, stageLabel, stageParts, verifiedNewestFirst } from "../../lib/matchesData";
+import { cachedSlateEmptyLine } from "../../lib/homeCopy";
 import { recordView } from "../../lib/record";
 import { localShort } from "../../lib/format";
 import type { ChampionsPlayoffs, Fixture, Ranking, ResultRow, ResultsList } from "../../lib/types";
@@ -183,7 +184,7 @@ export function UpNext({ fixtures, count = 4, index }: { fixtures: Fixture[]; co
   const rows = [...fixtures].sort((a, b) => a.start.localeCompare(b.start)).slice(0, count);
   return (
     <RailPanel title="Up next" link="All matches" to="/matches" index={index}>
-      {rows.length === 0 ? <p className="muted small">No matches scheduled.</p> : (
+      {rows.length === 0 ? <p className="muted small">{cachedSlateEmptyLine}</p> : (
         <ul className="rail-list">
           {rows.map(f => {
             const favA = f.p_a >= 0.5;

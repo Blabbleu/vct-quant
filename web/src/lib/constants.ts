@@ -33,5 +33,6 @@ export const COPY = {
   edgeDisclaimer: "Paper trading. No real money.",
   noMarket: "MKT --.- \u00B7 NO PRICE YET",
   couldntReach: "COULDN'T REACH THE DATA DESK",
+  noCachedFixtures: "NO CACHED FIXTURES",
   noMatchesScheduled: "NO MATCHES SCHEDULED",
 } as const;

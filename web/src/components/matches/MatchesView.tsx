@@ -4,7 +4,7 @@ import JustFinished from "./JustFinished";
 import { BracketMini, ModelRecord, PowerRanks, RecentResults } from "./RailPanels";
 import { EmptyState } from "../arena/States";
 import { COPY } from "../../lib/constants";
-import { fixtureTierCopy } from "../../lib/homeCopy";
+import { cachedSlateEmptyLine, fixtureTierCopy } from "../../lib/homeCopy";
 import { eventContext, groupByDay, selectFixtures, stageParts, stageTimeline, isChampionsEvent } from "../../lib/matchesData";
 import { PageFade, Stagger, StaggerItem } from "../../lib/motion";
 import type { ChampionsStatus, ResultsList, Snapshot } from "../../lib/types";
@@ -37,7 +37,7 @@ export default function MatchesView({ data, results, champions, event, setEvent 
         <h1>Matches</h1>
         <p className="lede">
           {shown.length === 0
-            ? "No upcoming matches are currently scheduled."
+            ? cachedSlateEmptyLine
             : <>Upcoming {shownTierCopy} matches grouped by day, in your local time. Red is the model, gold is the market; both show the chance that the first-named team wins the series.</>}
         </p>
       </header>
@@ -58,8 +58,8 @@ export default function MatchesView({ data, results, champions, event, setEvent 
         <div className="matches-main">
           {shown.length === 0 ? (
             <EmptyState
-              title={COPY.noMatchesScheduled}
-              line={events[0] ? `Next known event: ${events[0]}.` : "No event is scheduled yet."}
+              title={COPY.noCachedFixtures}
+              line={cachedSlateEmptyLine}
               action={selectedEvent !== "all" ? (
                 <button type="button" className="btn btn-secondary" onClick={() => setEvent("all")}>
                   Show all {fixtureTierCopy(fixtures)}

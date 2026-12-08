@@ -46,7 +46,7 @@ export default function Home() {
           <SectionHead title="Next up" right={<Link to="/matches">All matches &rarr;</Link>} />
           {next.length === 0 ? (
             <EmptyState
-              title={COPY.noMatchesScheduled}
+              title={COPY.noCachedFixtures}
               line={homeEmptyLine(data.fixtures.length)}
             />
           ) : (

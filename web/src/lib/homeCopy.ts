@@ -1,3 +1,5 @@
+export const cachedSlateEmptyLine = "No upcoming fixtures are available in the current cached slate.";
+
 export type HomeHeadlineCopy = {
   headline: string;
   lede: string;
@@ -34,11 +36,11 @@ export function homeHeadlineCopy(fixtures: FixtureTier[]): HomeHeadlineCopy {
   }
 
   return {
-    headline: "The desk is between scheduled Tier 1 matches",
-    lede: "Forecasts resume when Tier 1 fixtures are published.",
+    headline: "No cached fixtures",
+    lede: cachedSlateEmptyLine,
   };
 }
 
 export function homeEmptyLine(_fixtureCount: number): string {
-  return "No Tier 1 match is scheduled yet. Forecasts resume when the next Tier 1 fixtures are published.";
+  return cachedSlateEmptyLine;
 }
