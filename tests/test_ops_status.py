@@ -18,6 +18,53 @@ n = 6
 log loss 0.5837   (backtest 0.6567, coin flip 0.6931)
 """
 
+GRADING_FAILURE = """=== 2026-09-26T05:15:01Z
+vlrggapi root healthy
+Fetched 18 upcoming entries; retained 17 official -> p
+n = 6
+WARNING: example warning
+  prediction grading failed; update succeeded
+"""
+
+
+def test_grading_failure_overrides_fetch_and_preserves_details():
+    run = parse_matchday_log(GRADING_FAILURE)[0]
+    assert run["outcome"] == "failed"
+    assert run["reason"] == "prediction grading failed; update succeeded"
+    assert (run["upcoming_fetched"], run["upcoming_retained"], run["graded_n"]) == (18, 17, 6)
+    assert run["warnings"] == ["WARNING: example warning"]
+    assert run["api_root"] == "ok"
+
+
+def test_grading_failure_keeps_recent_success_and_age():
+    runs = parse_matchday_log(OK_RUN + GRADING_FAILURE)
+    summary = summarize_runs(runs, NOW)
+    assert summary["status"] == "degraded"
+    assert summary["last_success"] == runs[0]
+    assert summary["last_success_age_hours"] == 3.75
+    assert summary["last_24h"] == {"ok": 1, "failed": 1}
+
+
+def test_grading_failure_with_old_or_absent_success_is_stale():
+    old = OK_RUN.replace("2026-09-26T02:15:01Z", "2026-09-25T20:15:01Z")
+    for text, expected_age in ((old + GRADING_FAILURE, 9.75), (GRADING_FAILURE, None)):
+        summary = summarize_runs(parse_matchday_log(text), NOW)
+        assert summary["status"] == "stale"
+        assert summary["last_success_age_hours"] == expected_age
+        assert (summary["last_success"] is None) == (expected_age is None)
+
+
+def test_optional_refresh_failures_and_similar_grading_text_are_nonfatal():
+    text = OK_RUN + """agent icon refresh failed; keeping cached icons
+player photo refresh failed; keeping cached photos
+search index refresh failed; keeping cached index
+prediction grading failed; update succeeded elsewhere
+"""
+    run = parse_matchday_log(text)[0]
+    assert run["outcome"] == "ok"
+    assert run["reason"] is None
+    assert run["graded_n"] == 6
+
 
 def test_matchday_log_tracks_api_root_separately_from_feed_health():
     text = (

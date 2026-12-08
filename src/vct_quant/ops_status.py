@@ -86,8 +86,11 @@ def _classify(run: dict, lines: list[str]) -> dict:
     out = {**run, "outcome": "incomplete", "reason": None, "upcoming_fetched": None,
            "upcoming_retained": None, "graded_n": None, "warnings": [], "api_root": "unknown"}
     failed = False
+    grading_failure = False
     for line in lines:
         text = line.strip()
+        if text == "prediction grading failed; update succeeded":
+            grading_failure = True
         if text == "vlrggapi root healthy":
             out["api_root"] = "ok"
         elif text.startswith("vlrggapi on :3001 is down"):
@@ -112,6 +115,9 @@ def _classify(run: dict, lines: list[str]) -> dict:
             out["graded_n"] = int(graded[1])
     if failed and out["outcome"] != "ok":
         out["outcome"] = "failed"
+    if grading_failure:
+        out["outcome"] = "failed"
+        out["reason"] = "prediction grading failed; update succeeded"
     return out
 
 
