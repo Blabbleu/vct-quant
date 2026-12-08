@@ -1,0 +1,18 @@
+completed_at: 2026-12-08T15:06:28.387795+00:00
+base_commit: c33b9dce0bcfe2b35d4dcf3699bf18d6f62c818b
+patch_sha256: 8a4e0f4f3a35cac70596c5f990d4bc16490876459a1e9c6c848baabb5e082c42
+manifest entries: 14
+docs/research/2026-12-08-exact-score-checks.json: PASS
+docs/research/2026-12-08-exact-score-execution.md: PASS
+docs/research/2026-12-08-exact-score-forecast-identity.txt: PASS
+docs/research/2026-12-08-exact-score-held-year-results.md: PASS
+docs/research/2026-12-08-exact-score-pytest.txt: PASS
+docs/research/2026-12-08-exact-score-registration-output.txt: PASS
+docs/research/2026-12-08-exact-score-run.json: PASS
+docs/research/2026-12-08-exact-score-scoring-output.txt: PASS
+docs/research/2026-12-08-exact-score-server-check.txt: PASS
+docs/research/2026-12-08-exact-score-targeted.txt: PASS
+docs/research/2026-12-08-exact-score-web-test.txt: PASS
+docs/research/2026-12-08-exact-score-web-typecheck.txt: PASS
+research/exact_score_held_year.py: PASS
+tests/research/test_exact_score_held_year.py: PASS

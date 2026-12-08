@@ -1,0 +1,16 @@
+{
+  "docs/research/2026-12-08-exact-score-checks.json": "6d386b467861b02adc2856fab282bd2729adfa2d1130df5ffd73bff96612103f",
+  "docs/research/2026-12-08-exact-score-execution.md": "97bccc87521671a9c7af054c18700254540b645e1903f7c654fe49a87adb7437",
+  "docs/research/2026-12-08-exact-score-forecast-identity.txt": "3ebb98fc5f9cc7968e4c462b5d1d1fefc75b04e772d5e864013968079a98faaa",
+  "docs/research/2026-12-08-exact-score-held-year-results.md": "4324aab2a87e51e545f272ce382bcfc236faf510ac08a33b206418230b4dcfca",
+  "docs/research/2026-12-08-exact-score-pytest.txt": "85a34a25547db83d2a9babdf83f14de0399f9c2b4b17835ab6bef6535bd0595a",
+  "docs/research/2026-12-08-exact-score-registration-output.txt": "49d1aace7abd8d656c76e1199480eb0a4908d516a49b6f873180feb47bdf385b",
+  "docs/research/2026-12-08-exact-score-run.json": "4c30c12630b22a19092a6058b16cddd789b68e86e6dcb9ed383bbb6a37b74ed4",
+  "docs/research/2026-12-08-exact-score-scoring-output.txt": "8a531bc72b4fa6b6e32df9cf631f545a64f907f473029ff7da2484f202638bd4",
+  "docs/research/2026-12-08-exact-score-server-check.txt": "655c8412833d7f95f43933effb8d12147d8dece39fa49a1e8ad0cac363e4961a",
+  "docs/research/2026-12-08-exact-score-targeted.txt": "28d6858e4b0ae8db596ffd0d297b6cdce4e800cc2370200f0ea9209ca4e55a93",
+  "docs/research/2026-12-08-exact-score-web-test.txt": "c78a9acace89d7894d8805fadc4d961b6eb96f64a3c102982a3a57d33cbd1308",
+  "docs/research/2026-12-08-exact-score-web-typecheck.txt": "942e8288f71bff5f85791d8cadb72e89aaaf8f59967d1938b9f88399619857a0",
+  "research/exact_score_held_year.py": "7790a0430e26b31242543766f4b5172a316f313a5a71c9508d8bea4943687647",
+  "tests/research/test_exact_score_held_year.py": "fc0988a78c4af5a7ffa1457901d9d7b559791e6652c9cf883ad82a60c5d49c97"
+}

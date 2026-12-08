@@ -1,0 +1,61 @@
+command: npm run -s check
+cwd: /work
+started_at: 2026-12-08T15:07:00.078152+00:00
+SWE_BASE_COMMIT: c33b9dce0bcfe2b35d4dcf3699bf18d6f62c818b
+PATH: /opt/proj/venv/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
+PYTHONPATH: src:.
+PYTHON: /opt/proj/venv/bin/python
+  Match Center selection prefers upcoming, falls back to logged results, and propagates failures
+  search query matches names, accents, team labels and IDs with relevance-ranked bounded results
+  dashboard subprocess timeout is bounded and rejects
+  snapshot cache update race retries and caches the new payload
+  production snapshot invalidates on parquet and WAL changes and reuses unchanged inputs
+  identical dynamic lookups share only in-flight work
+  zero-queue dynamic lookup mode rejects only while saturated
+  bounded lookup scheduler rejects invalid capacity configuration
+  failed dynamic lookups are shared, then retried on a later request
+  failed bounded dynamic lookups release capacity, clean up, and retry
+  distinct dynamic lookups have bounded concurrency and queueing
+  bounded lookups use two active slots and refill one freed slot
+  /api/snapshot ok
+  /api/fixtures ok
+  /api/backtest ok
+  /api/live ok
+  /api/rankings ok
+  /api/ledger ok
+  /api/health ok
+  /api/search 4358 teams, 13647 players, 515 events; filtered query passed
+  /api/results 49 finished logged fixtures ok
+  /api/match/:id movement and unknown IDs ok
+  /api/team/:id identity and unknown IDs ok
+  /api/player/:id exact identity and unknown IDs ok
+  /api/champions/2766 playoffs: 4 opening matchups, 10 TBD slots ok
+  /api/champions/2766 source-pinned group status ok
+  /api/paper-ledger frozen entries ok
+  /api/team/12784 logged results agree with /api/results ok
+  /api/ops matchday unknown ok
+  page routes serve the app shell
+  /legacy serves the original single-file desk
+  /logos only serves contained numeric image files
+  /agents only serves contained lowercase PNG icons
+  /players only serves contained numeric image files
+  unknown API/asset 404, traversal blocked, read-only 405 and HEAD semantics ok
+all checks passed
+  cache hit returns the same body without a second computation
+  python runner spawns once for repeated reads; errors and bad JSON reject
+[python] Champions status aborted (terminate called without an active exception); retrying once
+[python] Champions status aborted (terminate called without an active exception); retrying once
+  python aborts (terminate/SIGABRT) are retried once; other failures are not
+  input mtime/size change invalidates (stale served, background refresh swaps it in)
+  TTL ceiling refreshes unchanged inputs; over-stale entries are not served
+  concurrent identical requests coalesce into one computation
+  failed refresh keeps the last good body, backs off, then recovers
+  LRU keeps at most max entries and evicts the least recently used
+  process limiter caps concurrency and preserves order
+  warmer runs at start and after changed inputs settle; failures never throw
+  warm-up team selection: fixtures, top 20 rankings and Champions entrants, unique and bounded
+  HTTP: cached python endpoints answer hit, ETag, 304 and weak-ETag 304
+api cache checks passed
+
+completed_at: 2026-12-08T15:07:41.358122+00:00
+exit: 0

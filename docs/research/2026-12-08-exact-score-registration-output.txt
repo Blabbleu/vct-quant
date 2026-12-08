@@ -1,0 +1,273 @@
+Registered docs/research/2026-12-08-exact-score-execution.md; sha256=97bccc87521671a9c7af054c18700254540b645e1903f7c654fe49a87adb7437
+{
+  "registered_at": "2026-12-08T06:08:05.672532+00:00",
+  "database_sha256": "983f09f90321627c3d810996ca09723d1ee27cb9205f575ca32a1aa6f9c5f3d5",
+  "original_sha256": "8c49af6860b0ca954d074633ca7841306d87e0759a70f89402ae0a4fb5b961c0",
+  "part1_code_sha256": "baf1bf3b3123fdc88e58e9cffdd188a219987bde9f4f99b6a8c326d37723af33",
+  "cells": [
+    [
+      "Tier 1",
+      3
+    ],
+    [
+      "Tier 2",
+      3
+    ],
+    [
+      "Tier 2",
+      5
+    ],
+    [
+      "GC",
+      3
+    ]
+  ],
+  "years": [
+    2025,
+    2026
+  ],
+  "counts": [
+    {
+      "pool": "Tier 1",
+      "best_of": 3,
+      "tuning_n": 9017,
+      "2025": 468,
+      "2026": 1200
+    },
+    {
+      "pool": "Tier 1",
+      "best_of": 5,
+      "tuning_n": 222,
+      "2025": 30,
+      "2026": 50
+    },
+    {
+      "pool": "Tier 2",
+      "best_of": 3,
+      "tuning_n": 6434,
+      "2025": 2276,
+      "2026": 4991
+    },
+    {
+      "pool": "Tier 2",
+      "best_of": 5,
+      "tuning_n": 295,
+      "2025": 145,
+      "2026": 115
+    },
+    {
+      "pool": "GC",
+      "best_of": 3,
+      "tuning_n": 4878,
+      "2025": 2018,
+      "2026": 1773
+    },
+    {
+      "pool": "GC",
+      "best_of": 5,
+      "tuning_n": 135,
+      "2025": 51,
+      "2026": 58
+    }
+  ],
+  "filter_counts": [
+    {
+      "pool": "GC",
+      "year": 2022,
+      "filter_reason": "eligible",
+      "n": 602
+    },
+    {
+      "pool": "GC",
+      "year": 2022,
+      "filter_reason": "other_format",
+      "n": 671
+    },
+    {
+      "pool": "GC",
+      "year": 2023,
+      "filter_reason": "eligible",
+      "n": 2070
+    },
+    {
+      "pool": "GC",
+      "year": 2023,
+      "filter_reason": "other_format",
+      "n": 6
+    },
+    {
+      "pool": "GC",
+      "year": 2024,
+      "filter_reason": "eligible",
+      "n": 2341
+    },
+    {
+      "pool": "GC",
+      "year": 2024,
+      "filter_reason": "other_format",
+      "n": 90
+    },
+    {
+      "pool": "GC",
+      "year": 2025,
+      "filter_reason": "eligible",
+      "n": 2069
+    },
+    {
+      "pool": "GC",
+      "year": 2025,
+      "filter_reason": "other_format",
+      "n": 1225
+    },
+    {
+      "pool": "GC",
+      "year": 2026,
+      "filter_reason": "eligible",
+      "n": 1831
+    },
+    {
+      "pool": "GC",
+      "year": 2026,
+      "filter_reason": "other_format",
+      "n": 585
+    },
+    {
+      "pool": "Tier 1",
+      "year": 2021,
+      "filter_reason": "draw_or_no_winner",
+      "n": 1
+    },
+    {
+      "pool": "Tier 1",
+      "year": 2021,
+      "filter_reason": "eligible",
+      "n": 5016
+    },
+    {
+      "pool": "Tier 1",
+      "year": 2021,
+      "filter_reason": "other_format",
+      "n": 1692
+    },
+    {
+      "pool": "Tier 1",
+      "year": 2022,
+      "filter_reason": "eligible",
+      "n": 3458
+    },
+    {
+      "pool": "Tier 1",
+      "year": 2022,
+      "filter_reason": "other_format",
+      "n": 60
+    },
+    {
+      "pool": "Tier 1",
+      "year": 2023,
+      "filter_reason": "eligible",
+      "n": 331
+    },
+    {
+      "pool": "Tier 1",
+      "year": 2023,
+      "filter_reason": "other_format",
+      "n": 2
+    },
+    {
+      "pool": "Tier 1",
+      "year": 2024,
+      "filter_reason": "eligible",
+      "n": 434
+    },
+    {
+      "pool": "Tier 1",
+      "year": 2024,
+      "filter_reason": "other_format",
+      "n": 2
+    },
+    {
+      "pool": "Tier 1",
+      "year": 2025,
+      "filter_reason": "eligible",
+      "n": 498
+    },
+    {
+      "pool": "Tier 1",
+      "year": 2025,
+      "filter_reason": "other_format",
+      "n": 6
+    },
+    {
+      "pool": "Tier 1",
+      "year": 2026,
+      "filter_reason": "eligible",
+      "n": 1250
+    },
+    {
+      "pool": "Tier 1",
+      "year": 2026,
+      "filter_reason": "other_format",
+      "n": 513
+    },
+    {
+      "pool": "Tier 2",
+      "year": 2022,
+      "filter_reason": "eligible",
+      "n": 178
+    },
+    {
+      "pool": "Tier 2",
+      "year": 2022,
+      "filter_reason": "other_format",
+      "n": 77
+    },
+    {
+      "pool": "Tier 2",
+      "year": 2023,
+      "filter_reason": "eligible",
+      "n": 2813
+    },
+    {
+      "pool": "Tier 2",
+      "year": 2023,
+      "filter_reason": "other_format",
+      "n": 1100
+    },
+    {
+      "pool": "Tier 2",
+      "year": 2024,
+      "filter_reason": "eligible",
+      "n": 3738
+    },
+    {
+      "pool": "Tier 2",
+      "year": 2024,
+      "filter_reason": "other_format",
+      "n": 688
+    },
+    {
+      "pool": "Tier 2",
+      "year": 2025,
+      "filter_reason": "eligible",
+      "n": 2421
+    },
+    {
+      "pool": "Tier 2",
+      "year": 2025,
+      "filter_reason": "other_format",
+      "n": 342
+    },
+    {
+      "pool": "Tier 2",
+      "year": 2026,
+      "filter_reason": "eligible",
+      "n": 5106
+    },
+    {
+      "pool": "Tier 2",
+      "year": 2026,
+      "filter_reason": "other_format",
+      "n": 565
+    }
+  ]
+}

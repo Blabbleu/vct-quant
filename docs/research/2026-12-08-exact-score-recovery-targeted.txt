@@ -1,0 +1,8 @@
+command: /opt/proj/venv/bin/python -m pytest -q -p no:cacheprovider tests/research/test_exact_score_dependence.py tests/research/test_exact_score_held_year.py
+cwd: /work
+started_at: 2026-12-08T07:35:00.414961+00:00
+................                                                         [100%]
+16 passed in 0.89s
+
+completed_at: 2026-12-08T07:35:01.614737+00:00
+exit: 0

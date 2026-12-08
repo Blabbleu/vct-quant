@@ -1,0 +1,7 @@
+Command: npx tsc -b --noEmit
+Working directory: /work/web
+Environment: PATH=/opt/proj/venv/bin:$PATH PYTHONPATH=src:.
+Started: 2026-12-08T06:09:51.169093+00:00
+Completed: 2026-12-08T06:09:52.333585+00:00
+Exit: 0
+

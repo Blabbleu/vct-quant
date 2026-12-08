@@ -1,0 +1,10 @@
+command: cd web && npx tsc -b --noEmit
+cwd: /work
+started_at: 2026-12-08T15:06:57.491182+00:00
+SWE_BASE_COMMIT: c33b9dce0bcfe2b35d4dcf3699bf18d6f62c818b
+PATH: /opt/proj/venv/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
+PYTHONPATH: src:.
+PYTHON: /opt/proj/venv/bin/python
+
+completed_at: 2026-12-08T15:07:00.077926+00:00
+exit: 0

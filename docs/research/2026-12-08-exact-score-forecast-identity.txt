@@ -1,0 +1,8 @@
+Command: python /opt/proj/checks/forecast_identity.py
+Working directory: /work
+Environment: PATH=/opt/proj/venv/bin:$PATH PYTHONPATH=src:.
+Started: 2026-12-08T06:09:52.559297+00:00
+Completed: 2026-12-08T06:09:52.594759+00:00
+Exit: 2
+
+SWE_BASE_COMMIT not set; cannot compare

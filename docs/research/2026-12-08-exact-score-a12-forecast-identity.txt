@@ -1,0 +1,11 @@
+command: /opt/proj/venv/bin/python /opt/proj/checks/forecast_identity.py
+cwd: /work
+started_at: 2026-12-08T15:07:41.358337+00:00
+SWE_BASE_COMMIT: c33b9dce0bcfe2b35d4dcf3699bf18d6f62c818b
+PATH: /opt/proj/venv/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
+PYTHONPATH: src:.
+PYTHON: /opt/proj/venv/bin/python
+forecast identity OK vs base c33b9dce0bcf: 0 recomputed upcoming fixtures, 24 rankings, backtest, 0 dashboard fixtures identical
+
+completed_at: 2026-12-08T15:07:54.666942+00:00
+exit: 0

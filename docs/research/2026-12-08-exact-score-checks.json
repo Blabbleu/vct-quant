@@ -1,0 +1,42 @@
+[
+  {
+    "check": "pytest",
+    "command": "python -m pytest -q -p no:cacheprovider",
+    "cwd": "/work",
+    "started_at": "2026-12-08T06:09:30.818714+00:00",
+    "completed_at": "2026-12-08T06:09:40.755327+00:00",
+    "exit": 0
+  },
+  {
+    "check": "web-test",
+    "command": "npm test --silent",
+    "cwd": "/work/web",
+    "started_at": "2026-12-08T06:09:40.755496+00:00",
+    "completed_at": "2026-12-08T06:09:51.168911+00:00",
+    "exit": 0
+  },
+  {
+    "check": "web-typecheck",
+    "command": "npx tsc -b --noEmit",
+    "cwd": "/work/web",
+    "started_at": "2026-12-08T06:09:51.169093+00:00",
+    "completed_at": "2026-12-08T06:09:52.333585+00:00",
+    "exit": 0
+  },
+  {
+    "check": "server-check",
+    "command": "npm run -s check",
+    "cwd": "/work",
+    "started_at": "2026-12-08T06:09:52.333739+00:00",
+    "completed_at": "2026-12-08T06:09:52.559104+00:00",
+    "exit": 1
+  },
+  {
+    "check": "forecast-identity",
+    "command": "python /opt/proj/checks/forecast_identity.py",
+    "cwd": "/work",
+    "started_at": "2026-12-08T06:09:52.559297+00:00",
+    "completed_at": "2026-12-08T06:09:52.594759+00:00",
+    "exit": 2
+  }
+]

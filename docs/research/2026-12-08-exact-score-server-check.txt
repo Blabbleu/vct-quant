@@ -1,0 +1,23 @@
+Command: npm run -s check
+Working directory: /work
+Environment: PATH=/opt/proj/venv/bin:$PATH PYTHONPATH=src:.
+Started: 2026-12-08T06:09:52.333739+00:00
+Completed: 2026-12-08T06:09:52.559104+00:00
+Exit: 1
+
+  search query matches names, accents, team labels and IDs with relevance-ranked bounded results
+  dashboard subprocess timeout is bounded and rejects
+  snapshot cache update race retries and caches the new payload
+  production snapshot invalidates on parquet and WAL changes and reuses unchanged inputs
+  identical dynamic lookups share only in-flight work
+  zero-queue dynamic lookup mode rejects only while saturated
+  bounded lookup scheduler rejects invalid capacity configuration
+  failed dynamic lookups are shared, then retried on a later request
+  failed bounded dynamic lookups release capacity, clean up, and retry
+  distinct dynamic lookups have bounded concurrency and queueing
+  bounded lookups use two active slots and refill one freed slot
+[500] /api/snapshot: spawn /work/.venv/bin/python ENOENT
+/api/snapshot answered 500
+
+500 !== 200
+
