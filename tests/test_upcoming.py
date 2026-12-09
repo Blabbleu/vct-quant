@@ -18,6 +18,43 @@ from vct_quant.models import shadow
 from vct_quant.ingest import vlrgg
 
 
+@pytest.mark.parametrize("year", [None, 2026, 2027])
+def test_latam_final_feeder_tier(year):
+    assert events.competition_tier("  VCT 2027: America Kickoff - LATAM Final  ", year) == 2
+
+
+def test_latam_final_scope():
+    assert events.OPEN_ERA_TITLE_SEASON is False
+    for title in ("VCT 2026: America Kickoff - LATAM Final",
+                  "VCT 2028: America Kickoff - LATAM Final",
+                  "VCT 2027: America Kickoff - Brazil Final",
+                  "VCT 2027: America Kickoff"):
+        assert events.competition_tier(title, 2026) == 1
+
+
+def test_latam_final_excluded_from_upcoming_and_details():
+    title = "VCT 2027: America Kickoff - LATAM Final"
+    con = duckdb.connect()
+    con.execute("CREATE TABLE team (team_id BIGINT, name TEXT)")
+    con.execute("CREATE TABLE match_team (team_id BIGINT, team_name TEXT)")
+    con.execute("CREATE TABLE event (event_id BIGINT, name TEXT, tier SMALLINT)")
+    con.execute("INSERT INTO event VALUES (3188, ?, 1)", [title])
+    rows = [{"team1": "9z Globant", "team2": "LEONES", "match_event": event,
+             "match_series": "Final", "unix_timestamp": "2026-12-20 09:00:00",
+             "match_page": f"{match_id}/fixture", "time_until_match": "1h"}
+            for match_id, event in [(798650, title), (999002, "VCT 2027: America Kickoff"),
+                                    (999003, "Game Changers 2027: Americas")]]
+    out = official_upcoming({"data": {"segments": rows}}, con)
+    assert out.match_id.tolist() == [999002, 999003]
+    assert out.tier.tolist() == [1, 3]
+    details = {"data": {"segments": [{"match_id": "798650",
+        "event": {"name": title + " Final", "series": "Final"},
+        "date": "2026-12-20", "teams": [
+            {"name": "9z Globant", "score": ""}, {"name": "LEONES", "score": ""}],
+        "maps": []}]}}
+    assert official_match_details(details).empty
+
+
 @pytest.mark.parametrize("title", ["VCT 2027: Pacific Kickoff - SEA Qualifier Playoffs", "VCT 2027: Pacific Kickoff - Japan Qualifier"])
 @pytest.mark.parametrize("year", [None, 2026, 2027])
 def test_regional_qualifiers_use_explicit_title_season(title, year):

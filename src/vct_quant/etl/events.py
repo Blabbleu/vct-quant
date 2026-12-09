@@ -54,6 +54,9 @@ def competition_tier(name: str, year: int | None = None, *,
     if "game changers" in title:
         return 3
 
+    if title == "vct 2027: america kickoff - latam final":
+        return 2
+
     regional_kickoff = re.fullmatch(
         r"vct (20[0-9]{2}): pacific kickoff - [a-z]+(?: [a-z]+)* qualifier(?: playoffs)?", title
     )
