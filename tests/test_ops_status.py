@@ -1,8 +1,15 @@
 """Ops panel: data freshness and matchday refresh health, read-only."""
 from datetime import datetime, timezone
+import json
+import os
+import subprocess
+import sys
 
+import duckdb
 import pandas as pd
+import pytest
 
+from vct_quant import db, ops_status
 from vct_quant.ops_status import (
     newest_raw, parse_matchday_log, prediction_log_status, summarize_runs,
 )
@@ -25,6 +32,107 @@ n = 6
 WARNING: example warning
   prediction grading failed; update succeeded
 """
+
+
+@pytest.fixture
+def status_files(tmp_path, monkeypatch):
+    database = tmp_path / "status.duckdb"
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    processed = tmp_path / "processed"
+    processed.mkdir()
+    (raw / "match_upcoming_20260926T021519Z.json").write_text("{}")
+    matchday = tmp_path / "matchday.log"
+    matchday.write_text(OK_RUN)
+    pd.DataFrame({"match_id": [1], "predicted_at": pd.to_datetime(["2026-09-26T02:15Z"], utc=True),
+                  "scheduled_at": pd.to_datetime(["2026-09-26T08:00Z"], utc=True)}).to_parquet(
+                      processed / "prediction_log.parquet")
+    monkeypatch.setenv("VCT_MATCHDAY_LOG", str(matchday))
+    monkeypatch.setattr(ops_status, "DB_PATH", database)
+    monkeypatch.setattr(db, "DB_PATH", database)
+    monkeypatch.setattr(ops_status, "RAW_VLRGG_DIR", raw)
+    monkeypatch.setattr(ops_status, "RAW_POLYMARKET_DIR", tmp_path / "missing")
+    monkeypatch.setattr(ops_status, "PROCESSED_DIR", processed)
+    return database
+
+
+def assert_lock_payload(payload):
+    assert payload["generated_at"] == NOW.isoformat()
+    assert payload["matchday"]["status"] == "ok"
+    assert payload["matchday"]["last_run"]["upcoming_retained"] == 18
+    assert payload["sources"]["upcoming"]["fetched_at"] == "2026-09-26T02:15:19+00:00"
+    assert payload["prediction_log"]["rows"] == 1
+    assert payload["database"] == {"modified_at": "2026-09-26T04:00:00+00:00", "age_hours": 2.0,
+                                   "matches": None, "latest_completed_on": None, "latest_seen_at": None}
+    json.dumps(payload, allow_nan=False)
+
+
+def test_build_writer_lock_preserves_other_status(status_files, monkeypatch):
+    status_files.touch()
+    os.utime(status_files, (NOW.timestamp() - 7200, NOW.timestamp() - 7200))
+    def locked(*, read_only):
+        assert read_only is True
+        raise duckdb.IOException('IO Error: Could not set lock on file "test": Conflicting lock is held in writer (PID 42).')
+    monkeypatch.setattr(db, "connect", locked)
+    assert_lock_payload(ops_status.build(NOW))
+
+
+def test_build_real_cross_process_writer_lock(status_files):
+    with duckdb.connect(str(status_files)) as connection:
+        connection.execute("CREATE TABLE match (completed_at TIMESTAMP, last_seen_at TIMESTAMPTZ)")
+    writer = subprocess.Popen([sys.executable, "-u", "-c",
+        "import duckdb, sys; con = duckdb.connect(sys.argv[1]); print('ready', flush=True); sys.stdin.readline(); con.close()",
+        str(status_files)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        assert writer.stdout.readline().strip() == "ready"
+        os.utime(status_files, (NOW.timestamp() - 7200, NOW.timestamp() - 7200))
+        assert_lock_payload(ops_status.build(NOW))
+    finally:
+        writer.communicate(input="\n", timeout=10)
+    assert writer.returncode == 0
+
+
+def test_build_database_success_and_missing(status_files):
+    assert ops_status.build(NOW)["database"] == {
+        "modified_at": None, "age_hours": None, "matches": None,
+        "latest_completed_on": None, "latest_seen_at": None}
+    with duckdb.connect(str(status_files)) as connection:
+        connection.execute("CREATE TABLE match (completed_at TIMESTAMP, last_seen_at TIMESTAMPTZ)")
+        connection.execute("INSERT INTO match VALUES ('2026-09-25 12:00:00', '2026-09-26 01:00:00+00')")
+    os.utime(status_files, (NOW.timestamp() - 7200, NOW.timestamp() - 7200))
+    assert ops_status.build(NOW)["database"] == {
+        "modified_at": "2026-09-26T04:00:00+00:00", "age_hours": 2.0, "matches": 1,
+        "latest_completed_on": "2026-09-25", "latest_seen_at": "2026-09-26T01:00:00+00:00"}
+
+
+@pytest.mark.parametrize("error", [
+    duckdb.IOException("IO Error: permission denied"),
+    duckdb.IOException('IO Error: Could not set lock on file "test": permission denied'),
+    RuntimeError("programmer error"),
+])
+def test_build_unrelated_connect_failure_propagates(status_files, monkeypatch, error):
+    status_files.touch()
+    def fail(*, read_only):
+        raise error
+    monkeypatch.setattr(db, "connect", fail)
+    with pytest.raises(type(error)) as caught:
+        ops_status.build(NOW)
+    assert caught.value is error
+
+
+def test_build_query_failure_closes_connection(status_files, monkeypatch):
+    status_files.touch()
+    class BrokenConnection:
+        closed = False
+        def execute(self, sql):
+            raise duckdb.IOException('IO Error: Could not set lock on file "test": Conflicting lock is held in writer')
+        def close(self):
+            self.closed = True
+    connection = BrokenConnection()
+    monkeypatch.setattr(db, "connect", lambda *, read_only: connection)
+    with pytest.raises(duckdb.IOException):
+        ops_status.build(NOW)
+    assert connection.closed
 
 
 def test_grading_failure_overrides_fetch_and_preserves_details():

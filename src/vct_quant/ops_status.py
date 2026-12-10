@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
+import duckdb
 
 from .config import DB_PATH, INTERIM_DIR, PROCESSED_DIR, RAW_POLYMARKET_DIR, RAW_VLRGG_DIR
 
@@ -207,7 +208,13 @@ def _database(now: datetime) -> dict:
     modified = datetime.fromtimestamp(DB_PATH.stat().st_mtime, tz=timezone.utc)
     out.update(modified_at=modified.isoformat(), age_hours=_hours(now - modified))
     from .db import connect
-    con = connect(read_only=True)
+    try:
+        con = connect(read_only=True)
+    except duckdb.IOException as exc:
+        message = str(exc)
+        if message.startswith('IO Error: Could not set lock on file "') and '": Conflicting lock is held in ' in message:
+            return out
+        raise
     try:
         matches, completed, seen = con.execute(
             "SELECT count(*), max(completed_at), max(last_seen_at) FROM match").fetchone()
